@@ -12,11 +12,13 @@ form.addEventListener("submit", (event) => {
 
 function selectCurrent() {
   form.elements.timing.value = effectiveTiming();
+  form.elements["angels-now"].checked = effectiveShowCurrentAngels();
 }
 
 function save() {
   rememberSettings({
     timing: form.elements.timing.value,
+    angelsNow: form.elements["angels-now"].checked,
   });
   statusLine.className = "status";
   statusLine.textContent = "Saved in a cookie on this browser.";

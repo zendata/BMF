@@ -373,6 +373,11 @@ a:focus-visible {
 
 .reading > * { min-width: 0; }
 
+.angel-set {
+  display: grid;
+  gap: 1.4rem;
+}
+
 .reading h2 {
   margin: 0.15rem 0 0.4rem;
   max-width: 100%;

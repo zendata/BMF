@@ -101,21 +101,50 @@ form.addEventListener("submit", (event) => {
 });
 
 myAngelsButton.addEventListener("click", () => {
-  showMyAngels(new Date());
+  showMyAngels();
 });
 
 let angelIndex = null;
 
-async function showMyAngels(now) {
+function birthMoment() {
+  const birth = BMFChart.parseBirthDate(monthInput.value, dayInput.value, yearInput.value);
+  if (birth.error) return { error: birth.error };
+  const timeKnown = !unknownInput.checked;
+  let hour = 12;
+  let minute = 0;
+  if (timeKnown) {
+    const clock = BMFChart.parseClock(timeInput.value);
+    if (!clock) return { error: "Enter a birth time such as 3:15 pm, or mark the time as unknown." };
+    hour = clock.hour;
+    minute = clock.minute;
+  }
+  return {
+    date: new Date(birth.year, birth.month - 1, birth.day, hour, minute),
+    timeKnown,
+  };
+}
+
+async function showMyAngels() {
+  const birth = birthMoment();
+  if (birth.error) {
+    setStatus(birth.error, "error");
+    return;
+  }
   myAngelsButton.disabled = true;
-  statusLine.className = "status";
-  statusLine.textContent = "";
+  setStatus("");
   try {
     if (!angelIndex) angelIndex = createAngelIndex(await loadAngelCatalog());
-    renderAngels(angelIndex.at(now), now);
+    const sets = [
+      angelSet("My angels", "The angels for this birth", birth.date, birth.timeKnown ? "" : "The birth time is missing, so these angels are read for noon."),
+    ];
+    if (effectiveShowCurrentAngels()) {
+      sets.push(angelSet("This moment", "The angels for the current time", new Date(), ""));
+    }
+    angelsPanel.replaceChildren(...sets);
+    angelsPanel.hidden = false;
+    angelsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch {
-    statusLine.className = "status error";
-    statusLine.textContent = "The angel list could not be read.";
+    setStatus("The angel list could not be read.", "error");
   } finally {
     myAngelsButton.disabled = false;
   }
@@ -127,18 +156,20 @@ async function loadAngelCatalog() {
   return response.json();
 }
 
-function renderAngels(found, now) {
+function angelSet(eyebrow, heading, date, note) {
+  const found = angelIndex.at(date);
+  const block = el("section", { class: "angel-set" });
   const header = el("header", {});
-  header.append(el("p", { class: "eyebrow", text: "My angels" }));
-  header.append(el("h2", { text: "The angels for this moment" }));
-  header.append(el("p", { class: "reading-meta", text: formatAngelWhen(now) }));
+  header.append(el("p", { class: "eyebrow", text: eyebrow }));
+  header.append(el("h2", { text: heading }));
+  header.append(el("p", { class: "reading-meta", text: formatAngelWhen(date) }));
+  if (note) header.append(el("p", { class: "warning", text: note }));
   const grid = el("div", { class: "big-three" });
   grid.append(angelCard("Intellect", [found.intellect]));
   grid.append(angelCard("Guardian", [found.guardian]));
   grid.append(angelCard("Heart", found.heart));
-  angelsPanel.replaceChildren(header, grid);
-  angelsPanel.hidden = false;
-  angelsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+  block.append(header, grid);
+  return block;
 }
 
 function angelCard(kind, matches) {

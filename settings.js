@@ -74,12 +74,53 @@ function effectiveTiming() {
   return chosenTiming() || fileTiming();
 }
 
+var IANGELS_NOW_COOKIE = "iangels-angels-now";
+
+function knownNow(value) {
+  if (value === true || value === 1 || value === "1") return true;
+  if (value === false || value === 0 || value === "0") return false;
+  return null;
+}
+
+function readNowCookie() {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp("(?:^|;\\s*)" + IANGELS_NOW_COOKIE + "=([^;]*)"));
+  if (!match) return null;
+  try {
+    return knownNow(decodeURIComponent(match[1]));
+  } catch {
+    return null;
+  }
+}
+
+function writeNowCookie(on) {
+  if (typeof document === "undefined") return;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = IANGELS_NOW_COOKIE + "=" + (on ? "1" : "0")
+    + "; Max-Age=" + IANGELS_TIMING_MAX_AGE
+    + "; Path=" + siteCookiePath()
+    + "; SameSite=Lax" + secure;
+}
+
+function effectiveShowCurrentAngels() {
+  const fromCookie = readNowCookie();
+  if (fromCookie !== null) return fromCookie;
+  const saved = iangelsSaved();
+  if (saved) {
+    const stored = knownNow(saved.angelsNow);
+    if (stored !== null) return stored;
+  }
+  return false;
+}
+
 function rememberSettings(settings) {
   const next = {
     owncalculation: 1,
     timing: knownTiming(settings.timing) || "western",
+    angelsNow: settings.angelsNow ? 1 : 0,
   };
   writeTimingCookie(next.timing);
+  writeNowCookie(next.angelsNow === 1);
   try {
     localStorage.setItem(IANGELS_SETTINGS_KEY, JSON.stringify(next));
   } catch {
@@ -91,6 +132,11 @@ function rememberSettings(settings) {
 function renewTimingCookie() {
   const chosen = chosenTiming();
   if (chosen) writeTimingCookie(chosen);
+}
+
+function renewNowCookie() {
+  const shown = readNowCookie();
+  if (shown !== null) writeNowCookie(shown);
 }
 
 var IANGELS_NATAL_COOKIE = "iangels-natal";
@@ -159,4 +205,5 @@ function renewNatalCookie() {
 }
 
 renewTimingCookie();
+renewNowCookie();
 renewNatalCookie();
