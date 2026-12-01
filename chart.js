@@ -914,6 +914,49 @@ const BMFChart = (() => {
     return normLon(lib.Ecliptic(vector).elon);
   }
 
+  // Tropical longitudes for Human Design and the Gene Keys. Eastern timing
+  // is a choice about the natal signs. It does not move this wheel.
+  function tropicalSky(date) {
+    const lib = astronomyLib();
+    if (!lib) return null;
+    const longs = {};
+    const catalog = [
+      ["Sun", lib.Body.Sun],
+      ["Moon", lib.Body.Moon],
+      ["Mercury", lib.Body.Mercury],
+      ["Venus", lib.Body.Venus],
+      ["Mars", lib.Body.Mars],
+      ["Jupiter", lib.Body.Jupiter],
+      ["Saturn", lib.Body.Saturn],
+      ["Uranus", lib.Body.Uranus],
+      ["Neptune", lib.Body.Neptune],
+      ["Pluto", lib.Body.Pluto],
+    ];
+    for (const [name, body] of catalog) longs[name] = eclipticLongitude(lib, body, date);
+    longs.NorthNode = meanNode(date);
+    longs.SouthNode = normLon(longs.NorthNode + 180);
+    longs.Earth = normLon(longs.Sun + 180);
+    return longs;
+  }
+
+  // The design moment is when the Sun stood 88° of ecliptic arc earlier,
+  // which is usually 86 to 93 days before birth, not a fixed count of days.
+  function designInstant(birth) {
+    const lib = astronomyLib();
+    if (!lib) return null;
+    const sun = eclipticLongitude(lib, lib.Body.Sun, birth);
+    let early = birth.getTime() - 96 * 86400000;
+    let late = birth.getTime() - 80 * 86400000;
+    for (let pass = 0; pass < 60; pass += 1) {
+      const mid = (early + late) / 2;
+      const lon = eclipticLongitude(lib, lib.Body.Sun, new Date(mid));
+      const traveled = normLon(sun - lon);
+      if (traveled > 88) early = mid;
+      else late = mid;
+    }
+    return new Date((early + late) / 2);
+  }
+
   function placidusCusps(ramc, latitude, obliquity) {
     const rad = Math.PI / 180;
     const ramcRad = ramc * rad;
@@ -1118,6 +1161,9 @@ const BMFChart = (() => {
     MONTHS,
     parseBirthDate,
     parseClock,
+    civilToUtc,
+    tropicalSky,
+    designInstant,
     lahiriAyanamsa,
     bodyLabel,
     condition,

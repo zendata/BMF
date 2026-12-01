@@ -22,12 +22,20 @@
       </svg>
     </a>
     <header class="mast">
-      <p class="eyebrow">Chart and angels</p>
+      <p class="eyebrow">Choose a reading</p>
       <h1>iAngels</h1>
       <p class="byline">by Jikara and Graham</p>
-      <div class="ways">
-        <p><strong>Natal chart.</strong> A name, a birth date, a birth time, and a birthplace. iAngels draws the wheel.</p>
-        <p><strong>My angels.</strong> A birth date and a birth time are enough. iAngels names the intellect, guardian, and heart angels for that birth.</p>
+      <div class="reading-tabs" role="tablist" aria-label="Reading">
+        <button type="button" role="tab" id="tab-chart" data-reading="chart" aria-selected="true" aria-controls="intro-chart">Natal chart</button>
+        <button type="button" role="tab" id="tab-angels" data-reading="angels" aria-selected="false" aria-controls="intro-angels" tabindex="-1">My angels</button>
+        <button type="button" role="tab" id="tab-genes" data-reading="genes" aria-selected="false" aria-controls="intro-genes" tabindex="-1">Gene chart</button>
+        <button type="button" role="tab" id="tab-design" data-reading="design" aria-selected="false" aria-controls="intro-design" tabindex="-1">Human Design</button>
+      </div>
+      <div class="tab-copy">
+        <p id="intro-chart" role="tabpanel">A name, a birth date, a birth time, and a birthplace. iAngels draws the wheel.</p>
+        <p id="intro-angels" role="tabpanel" hidden>A birth date and a birth time are enough. iAngels names the intellect, guardian, and heart angels for that birth.</p>
+        <p id="intro-genes" role="tabpanel" hidden>The same birth moment, read as the 64 Gene Keys. Eleven spheres, each with a shadow, a gift, and a siddhi.</p>
+        <p id="intro-design" role="tabpanel" hidden>The birth moment, and the moment the Sun was 88 degrees earlier. Type, strategy, authority, and the gates.</p>
       </div>
     </header>
 
@@ -92,13 +100,14 @@
 
         <div class="actions">
           <button class="primary" type="submit" id="cast">Cast the chart</button>
-          <button class="secondary" type="button" id="my-angels">My angels</button>
         </div>
         <p id="status" class="status" role="status"></p>
       </form>
 
       <section id="angels" class="reading" hidden></section>
       <section id="reading" class="reading" hidden></section>
+      <section id="genes" class="reading" hidden></section>
+      <section id="design" class="reading" hidden></section>
     </main>
 
     <footer>
@@ -115,6 +124,7 @@
   <script src="astronomy.browser.min.js"></script>
   <script src="chart.js"></script>
   <script src="angels.js"></script>
+  <script src="design.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

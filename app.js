@@ -13,7 +13,17 @@ const placeInput = document.querySelector("#place");
 const placeList = document.querySelector("#place-list");
 const placePicked = document.querySelector("#place-picked");
 const castButton = document.querySelector("#cast");
-const myAngelsButton = document.querySelector("#my-angels");
+const readingTabs = [...document.querySelectorAll(".reading-tabs [role='tab']")];
+const genePanel = document.querySelector("#genes");
+const designPanel = document.querySelector("#design");
+let activeReading = "chart";
+
+const TAB_LABEL = {
+  chart: "Cast the chart",
+  angels: "Show my angels",
+  genes: "Show the Gene chart",
+  design: "Show Human Design",
+};
 const statusLine = document.querySelector("#status");
 const reading = document.querySelector("#reading");
 const angelsPanel = document.querySelector("#angels");
@@ -97,12 +107,41 @@ document.addEventListener("click", (event) => {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  castChart();
+  showActiveReading();
 });
 
-myAngelsButton.addEventListener("click", () => {
-  showMyAngels();
+readingTabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectReading(tab.dataset.reading));
+  tab.addEventListener("keydown", (event) => {
+    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" ? 1 : -1;
+    const next = readingTabs[(index + direction + readingTabs.length) % readingTabs.length];
+    selectReading(next.dataset.reading);
+    next.focus();
+  });
 });
+
+function selectReading(reading) {
+  activeReading = reading;
+  readingTabs.forEach((tab) => {
+    const on = tab.dataset.reading === reading;
+    tab.setAttribute("aria-selected", on ? "true" : "false");
+    tab.tabIndex = on ? 0 : -1;
+    const panel = document.getElementById(tab.getAttribute("aria-controls"));
+    if (panel) panel.hidden = !on;
+  });
+  castButton.textContent = TAB_LABEL[reading];
+  const needsPlace = reading !== "angels";
+  nameInput.required = needsPlace;
+  placeInput.required = needsPlace;
+}
+
+function showActiveReading() {
+  if (activeReading === "chart") castChart();
+  else if (activeReading === "angels") showMyAngels();
+  else showSymbolReading(activeReading);
+}
 
 let angelIndex = null;
 
@@ -130,7 +169,7 @@ async function showMyAngels() {
     setStatus(birth.error, "error");
     return;
   }
-  myAngelsButton.disabled = true;
+  castButton.disabled = true;
   setStatus("");
   try {
     if (!angelIndex) angelIndex = createAngelIndex(await loadAngelCatalog());
@@ -140,14 +179,180 @@ async function showMyAngels() {
     if (effectiveShowCurrentAngels()) {
       sets.push(angelSet("This moment", "The angels for the current time", new Date(), ""));
     }
+    hideOtherReadings("angels");
     angelsPanel.replaceChildren(...sets);
     angelsPanel.hidden = false;
     angelsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch {
     setStatus("The angel list could not be read.", "error");
   } finally {
-    myAngelsButton.disabled = false;
+    castButton.disabled = false;
   }
+}
+
+function hideOtherReadings(keep) {
+  if (keep !== "angels") angelsPanel.hidden = true;
+  if (keep !== "chart") reading.hidden = true;
+  if (keep !== "genes") genePanel.hidden = true;
+  if (keep !== "design") designPanel.hidden = true;
+}
+
+function showSymbolReading(kind) {
+  const person = readPerson();
+  if (person.error) {
+    setStatus(person.error, "error");
+    return;
+  }
+  const chart = BMFDesign.fromBirth(person);
+  if (chart.error) {
+    setStatus(chart.error, "error");
+    return;
+  }
+  setStatus("");
+  hideOtherReadings(kind);
+  if (kind === "genes") renderGeneChart(chart, person);
+  else renderHumanDesign(chart, person);
+}
+
+const CENTER_LABEL = {
+  Head: "Head",
+  Ajna: "Ajna",
+  Throat: "Throat",
+  G: "G",
+  Heart: "Heart",
+  Sacral: "Sacral",
+  Spleen: "Spleen",
+  Solar: "Solar Plexus",
+  Root: "Root",
+};
+
+const PLANET_LABEL = {
+  Sun: "Sun",
+  Earth: "Earth",
+  Moon: "Moon",
+  NorthNode: "North Node",
+  SouthNode: "South Node",
+  Mercury: "Mercury",
+  Venus: "Venus",
+  Mars: "Mars",
+  Jupiter: "Jupiter",
+  Saturn: "Saturn",
+  Uranus: "Uranus",
+  Neptune: "Neptune",
+  Pluto: "Pluto",
+};
+
+function symbolNote(person) {
+  if (person.timeKnown) return "";
+  return "The birth time is missing, so this reading uses noon at the birthplace. The Moon and the design moment can move when the clock time is known.";
+}
+
+function formatZoneTime(date, timeZone) {
+  try {
+    return new Intl.DateTimeFormat(undefined, {
+      timeZone: timeZone || "UTC",
+      dateStyle: "long",
+      timeStyle: "short",
+    }).format(date);
+  } catch {
+    return date.toUTCString();
+  }
+}
+
+function renderGeneChart(chart, person) {
+  const header = el("header", {});
+  header.append(el("p", { class: "eyebrow", text: "Gene chart" }));
+  header.append(el("h2", { text: `${person.name}’s Gene Keys` }));
+  header.append(el("p", { class: "reading-meta", text: `${person.dateLabel} · ${person.timeLabel} · ${person.placeLabel}` }));
+  const note = symbolNote(person);
+  if (note) header.append(el("p", { class: "warning", text: note }));
+  header.append(el("p", {
+    class: "hint",
+    text: "Each key is a spectrum: the shadow, the gift, and the siddhi. The names are Richard Rudd’s. The page calculates which keys belong to this birth. It is a contemplative map, not a measurement of the body.",
+  }));
+  const blocks = chart.sequences.map((sequence) => {
+    const block = el("section", { class: "angel-set" });
+    block.append(el("h3", { text: `${sequence.name} Sequence` }));
+    block.append(el("p", { class: "reading-meta", text: sequence.note }));
+    const grid = el("div", { class: "big-three" });
+    sequence.spheres.forEach((sphere) => {
+      const card = el("article", { class: "sign-card" });
+      card.append(el("p", { class: "eyebrow", text: sphere.name }));
+      card.append(el("h3", { text: `${sphere.gate}.${sphere.line}` }));
+      card.append(el("p", { class: "sphere-line", text: `Shadow ${sphere.shadow}` }));
+      card.append(el("p", { class: "sphere-line", text: `Gift ${sphere.gift}` }));
+      card.append(el("p", { class: "sphere-line", text: `Siddhi ${sphere.siddhi}` }));
+      card.append(el("p", { class: "hint", text: sphere.sentence }));
+      grid.append(card);
+    });
+    block.append(grid);
+    return block;
+  });
+  genePanel.replaceChildren(header, ...blocks);
+  genePanel.hidden = false;
+  genePanel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function renderHumanDesign(chart, person) {
+  const header = el("header", {});
+  header.append(el("p", { class: "eyebrow", text: "Human Design" }));
+  header.append(el("h2", { text: `${person.name}’s Human Design` }));
+  header.append(el("p", { class: "reading-meta", text: `${person.dateLabel} · ${person.timeLabel} · ${person.placeLabel}` }));
+  const designWhen = formatZoneTime(chart.designWhen, person.timezone);
+  header.append(el("p", { class: "reading-meta", text: `Design moment ${designWhen}, when the Sun was 88° earlier.` }));
+  const note = symbolNote(person);
+  if (note) header.append(el("p", { class: "warning", text: note }));
+  header.append(el("p", {
+    class: "hint",
+    text: "The gates come from the tropical zodiac. Eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
+  }));
+  const facts = el("div", { class: "big-three" });
+  [
+    ["Type", chart.type],
+    ["Strategy", chart.strategy],
+    ["Authority", chart.authority],
+    ["Profile", chart.angle ? `${chart.profile} · ${chart.angle}` : chart.profile],
+    ["Definition", chart.definition],
+  ].forEach(([label, value]) => {
+    const card = el("article", { class: "sign-card" });
+    card.append(el("p", { class: "eyebrow", text: label }));
+    card.append(el("h3", { text: value }));
+    facts.append(card);
+  });
+  const centers = el("div", { class: "center-map" });
+  chart.centers.forEach((center) => {
+    centers.append(el("span", {
+      class: center.defined ? "center-pill defined" : "center-pill",
+      text: CENTER_LABEL[center.name] || center.name,
+    }));
+  });
+  const channels = el("p", {
+    class: "reading-meta",
+    text: chart.channels.length
+      ? `Channels ${chart.channels.map((channel) => channel.gates.join("–")).join(", ")}`
+      : "No channel is complete.",
+  });
+  const skies = el("div", { class: "two-skies" });
+  skies.append(activationColumn("Personality", "The birth moment", chart.personality));
+  skies.append(activationColumn("Design", "88° of solar arc earlier", chart.design));
+  designPanel.replaceChildren(header, facts, centers, channels, skies);
+  designPanel.hidden = false;
+  designPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function activationColumn(title, note, rows) {
+  const column = el("section", { class: "sign-card" });
+  column.append(el("h3", { text: title }));
+  column.append(el("p", { class: "hint", text: note }));
+  const list = el("div", { class: "gate-list" });
+  rows.forEach((row) => {
+    list.append(el("span", {
+      class: "gate-chip",
+      text: `${PLANET_LABEL[row.name] || row.name} ${row.gate}.${row.line}`,
+    }));
+  });
+  column.append(list);
+  return column;
 }
 
 async function loadAngelCatalog() {
@@ -332,6 +537,7 @@ async function castChart() {
       setStatus("The chart service returned an unexpected response.", "error");
       return;
     }
+    hideOtherReadings("chart");
     renderReading(chart, person);
     setStatus("");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
