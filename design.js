@@ -341,6 +341,7 @@ const BMFDesign = (() => {
   return {
     ORDER,
     gateOf,
+    CHANNELS,
     assemble,
     fromBirth,
     keyOf,

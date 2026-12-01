@@ -501,6 +501,42 @@ a:focus-visible {
 
 .wheel-paper { fill: var(--paper); }
 
+.mandala-num { fill: #7a7368; font-size: 8px; }
+
+.mandala-num.on { fill: #243140; font-size: 9px; font-weight: 600; }
+
+.mandala-birth { fill: #4d7eae; stroke: #fffaf3; stroke-width: 1; }
+
+.mandala-design { fill: #d98996; stroke: #fffaf3; stroke-width: 1; }
+
+.mandala-birth-arc { fill: rgba(77, 126, 174, 0.45); }
+
+.mandala-design-arc { fill: rgba(217, 137, 150, 0.5); }
+
+.mandala-hub { fill: #243140; font-size: 13px; font-weight: 600; }
+
+.mandala-hub.design { fill: #8a4d58; font-size: 12px; }
+
+.bodygraph-wrap { width: min(100%, 420px); }
+
+.body-center { stroke: #8a7a68; stroke-width: 1.5; }
+
+.body-center.open { fill: #fffaf3; }
+
+.body-center.defined { fill: #d5e4f0; }
+
+.body-channel { fill: none; stroke: rgba(120, 130, 145, 0.28); stroke-width: 4; stroke-linecap: round; }
+
+.body-channel.defined { stroke: #6e93b0; stroke-width: 8; }
+
+.body-gate { fill: #b0a89c; font-size: 8px; }
+
+.body-gate.born { fill: #243140; font-size: 11px; font-weight: 600; }
+
+.body-gate.earlier { fill: #8a4d58; font-size: 11px; font-weight: 600; }
+
+.body-gate.both { fill: #4d7eae; font-size: 11px; font-weight: 600; }
+
 .sign-fire { fill: #f6e4d8; }
 
 .sign-earth { fill: #e7ead8; }

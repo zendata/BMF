@@ -259,6 +259,182 @@ function formatZoneTime(date, timeZone) {
   }
 }
 
+function svgEl(name, attrs, parent) {
+  const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value != null) node.setAttribute(key, String(value));
+  }
+  if (parent) parent.append(node);
+  return node;
+}
+
+function skyPoint(cx, cy, radius, lon) {
+  const theta = ((180 + lon) * Math.PI) / 180;
+  return [cx + radius * Math.cos(theta), cy - radius * Math.sin(theta)];
+}
+
+function ringSlice(lon0, lon1, outer, inner, c) {
+  const [x0, y0] = skyPoint(c, c, outer, lon0);
+  const [x1, y1] = skyPoint(c, c, outer, lon1);
+  const [x2, y2] = skyPoint(c, c, inner, lon1);
+  const [x3, y3] = skyPoint(c, c, inner, lon0);
+  return `M ${x0} ${y0} A ${outer} ${outer} 0 0 0 ${x1} ${y1} L ${x2} ${y2} A ${inner} ${inner} 0 0 1 ${x3} ${y3} Z`;
+}
+
+function mandalaFigure(chart, caption) {
+  const size = 680;
+  const c = 340;
+  const svg = svgEl("svg", { viewBox: `0 0 ${size} ${size}`, role: "img" });
+  svg.setAttribute("aria-label", caption);
+  svgEl("circle", { cx: c, cy: c, r: 318, class: "wheel-paper" }, svg);
+  for (let index = 0; index < 12; index += 1) {
+    const sign = BMFChart.SIGNS[index];
+    const path = svgEl("path", {
+      d: ringSlice(index * 30, (index + 1) * 30, 312, 262, c),
+      class: `sign-sector sign-${BMFChart.ELEMENT[sign]}`,
+    }, svg);
+    svgEl("title", {}, path).textContent = sign;
+    const [x, y] = skyPoint(c, c, 288, index * 30 + 15);
+    const glyph = svgEl("text", {
+      x, y, class: "sign-glyph", "text-anchor": "middle", "dominant-baseline": "central",
+    }, svg);
+    glyph.textContent = BMFChart.SIGN_GLYPH[sign];
+  }
+  const born = new Set(chart.personality.map((row) => row.gate));
+  const earlier = new Set(chart.design.map((row) => row.gate));
+  for (let index = 0; index < 64; index += 1) {
+    const start = (302 + index * 5.625) % 360;
+    const gate = BMFDesign.ORDER[index];
+    if (born.has(gate)) {
+      svgEl("path", { d: ringSlice(start, start + 5.625, 258, 236, c), class: "mandala-birth-arc" }, svg);
+    }
+    if (earlier.has(gate)) {
+      svgEl("path", { d: ringSlice(start, start + 5.625, 234, 214, c), class: "mandala-design-arc" }, svg);
+    }
+    const [x, y] = skyPoint(c, c, 246, start + 2.8125);
+    const label = svgEl("text", {
+      x, y,
+      class: born.has(gate) || earlier.has(gate) ? "mandala-num on" : "mandala-num",
+      "text-anchor": "middle",
+      "dominant-baseline": "central",
+    }, svg);
+    label.textContent = String(gate);
+  }
+  placeSkyDots(svg, chart.personality, "mandala-birth", 198, c);
+  placeSkyDots(svg, chart.design, "mandala-design", 176, c);
+  svgEl("circle", { cx: c, cy: c, r: 78, class: "wheel-paper wheel-line" }, svg);
+  const sun = chart.personality.find((row) => row.name === "Sun");
+  const designSun = chart.design.find((row) => row.name === "Sun");
+  const hub = svgEl("text", {
+    x: c, y: c - 8, class: "mandala-hub", "text-anchor": "middle",
+  }, svg);
+  hub.textContent = `Birth Sun ${sun.gate}.${sun.line}`;
+  const hub2 = svgEl("text", {
+    x: c, y: c + 14, class: "mandala-hub design", "text-anchor": "middle",
+  }, svg);
+  hub2.textContent = `Design Sun ${designSun.gate}.${designSun.line}`;
+  const figure = el("figure", { class: "wheel-wrap" });
+  figure.append(svg);
+  figure.append(el("figcaption", { text: caption }));
+  return figure;
+}
+
+function placeSkyDots(svg, rows, className, radius, c) {
+  const groups = new Map();
+  rows.forEach((row) => {
+    const key = Math.round(row.lon);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(row);
+  });
+  for (const list of groups.values()) {
+    list.forEach((row, index) => {
+      const [x, y] = skyPoint(c, c, radius - index * 12, row.lon);
+      const dot = svgEl("circle", {
+        cx: x,
+        cy: y,
+        r: row.name === "Sun" || row.name === "Earth" ? 6.5 : 4,
+        class: className,
+      }, svg);
+      svgEl("title", {}, dot).textContent = `${PLANET_LABEL[row.name] || row.name} ${row.gate}.${row.line}`;
+    });
+  }
+}
+
+const BODY = {
+  Head: { c: [210, 72], points: "210,24 156,104 264,104", gates: [64, 61, 63] },
+  Ajna: { c: [210, 156], points: "156,118 264,118 210,196", gates: [47, 24, 4, 17, 43, 11] },
+  Throat: { c: [210, 248], points: "164,210 256,210 256,286 164,286", gates: [62, 23, 56, 16, 20, 31, 8, 33, 45, 12, 35] },
+  G: { c: [210, 352], points: "210,292 268,352 210,412 152,352", gates: [7, 1, 13, 10, 15, 2, 46, 25] },
+  Heart: { c: [322, 318], points: "286,292 286,344 360,318", gates: [21, 40, 26, 51] },
+  Spleen: { c: [72, 392], points: "18,352 112,318 112,466", gates: [48, 57, 44, 50, 32, 28, 18] },
+  Sacral: { c: [210, 470], points: "164,428 256,428 256,512 164,512", gates: [5, 14, 29, 59, 9, 3, 42, 27, 34] },
+  Solar: { c: [338, 470], points: "286,430 390,430 338,530", gates: [6, 22, 36, 37, 30, 55, 49] },
+  Root: { c: [210, 582], points: "164,540 256,540 256,624 164,624", gates: [58, 38, 54, 53, 60, 52, 19, 39, 41] },
+};
+
+function bodygraphFigure(chart) {
+  const svg = svgEl("svg", { viewBox: "-8 -18 436 688", role: "img" });
+  svg.setAttribute("aria-label", `${chart.type}. ${chart.defined.length} centers defined.`);
+  const defined = new Set(chart.defined);
+  const openChannels = new Set(chart.channels.map((channel) => channel.gates.slice().sort((a, b) => a - b).join("-")));
+  BMFDesign.CHANNELS.forEach(([a, b, left, right]) => {
+    const on = openChannels.has([a, b].sort((x, y) => x - y).join("-"));
+    if (on) return;
+    const [x1, y1] = BODY[left].c;
+    const [x2, y2] = BODY[right].c;
+    svgEl("line", { x1, y1, x2, y2, class: "body-channel" }, svg);
+  });
+  chart.channels.forEach((channel) => {
+    const [left, right] = channel.centers;
+    const [x1, y1] = BODY[left].c;
+    const [x2, y2] = BODY[right].c;
+    svgEl("line", { x1, y1, x2, y2, class: "body-channel defined" }, svg);
+  });
+  Object.entries(BODY).forEach(([name, shape]) => {
+    svgEl("polygon", {
+      points: shape.points,
+      class: defined.has(name) ? "body-center defined" : "body-center open",
+    }, svg);
+  });
+  const personality = new Map();
+  const design = new Map();
+  chart.personality.forEach((row) => {
+    if (!personality.has(row.gate)) personality.set(row.gate, []);
+    personality.get(row.gate).push(row.line);
+  });
+  chart.design.forEach((row) => {
+    if (!design.has(row.gate)) design.set(row.gate, []);
+    design.get(row.gate).push(row.line);
+  });
+  Object.values(BODY).forEach((shape) => {
+    shape.gates.forEach((gate, index) => {
+      const angle = -Math.PI / 2 + (index * 2 * Math.PI) / shape.gates.length;
+      const x = shape.c[0] + Math.cos(angle) * 46;
+      const y = shape.c[1] + Math.sin(angle) * 46;
+      const born = personality.get(gate);
+      const earlier = design.get(gate);
+      let tone = "body-gate";
+      if (born && earlier) tone = "body-gate both";
+      else if (born) tone = "body-gate born";
+      else if (earlier) tone = "body-gate earlier";
+      const text = svgEl("text", {
+        x, y, class: tone, "text-anchor": "middle", "dominant-baseline": "central",
+      }, svg);
+      text.textContent = String(gate);
+      const title = [];
+      if (born) title.push(`Birth ${gate}.${born.join(",")}`);
+      if (earlier) title.push(`Design ${gate}.${earlier.join(",")}`);
+      if (title.length) svgEl("title", {}, text).textContent = title.join(" · ");
+    });
+  });
+  const figure = el("figure", { class: "wheel-wrap bodygraph-wrap" });
+  figure.append(svg);
+  figure.append(el("figcaption", {
+    text: "The bodygraph. Filled centers are defined. Blue numbers are the birth. Pink numbers are 88° earlier.",
+  }));
+  return figure;
+}
+
 function renderGeneChart(chart, person) {
   const header = el("header", {});
   header.append(el("p", { class: "eyebrow", text: "Gene chart" }));
@@ -270,6 +446,7 @@ function renderGeneChart(chart, person) {
     class: "hint",
     text: "Each key is a spectrum: the shadow, the gift, and the siddhi. The names are Richard Rudd’s. The page calculates which keys belong to this birth. It is a contemplative map, not a measurement of the body.",
   }));
+  const wheel = mandalaFigure(chart, "The 64 Gene Keys in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier. The larger dots are the Sun and the Earth.");
   const blocks = chart.sequences.map((sequence) => {
     const block = el("section", { class: "angel-set" });
     block.append(el("h3", { text: `${sequence.name} Sequence` }));
@@ -288,7 +465,7 @@ function renderGeneChart(chart, person) {
     block.append(grid);
     return block;
   });
-  genePanel.replaceChildren(header, ...blocks);
+  genePanel.replaceChildren(header, wheel, ...blocks);
   genePanel.hidden = false;
   genePanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -306,6 +483,8 @@ function renderHumanDesign(chart, person) {
     class: "hint",
     text: "The gates come from the tropical zodiac. Eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
   }));
+  const wheel = mandalaFigure(chart, "The 64 gates in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier.");
+  const body = bodygraphFigure(chart);
   const facts = el("div", { class: "big-three" });
   [
     ["Type", chart.type],
@@ -335,7 +514,7 @@ function renderHumanDesign(chart, person) {
   const skies = el("div", { class: "two-skies" });
   skies.append(activationColumn("Personality", "The birth moment", chart.personality));
   skies.append(activationColumn("Design", "88° of solar arc earlier", chart.design));
-  designPanel.replaceChildren(header, facts, centers, channels, skies);
+  designPanel.replaceChildren(header, body, wheel, facts, centers, channels, skies);
   designPanel.hidden = false;
   designPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
