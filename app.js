@@ -434,12 +434,38 @@ const DEFINITION_LABEL = {
 };
 
 function bodygraphFigure(chart) {
-  const svg = svgEl("svg", { viewBox: "0 -28 400 688", role: "img" });
+  const svg = svgEl("svg", { viewBox: "-198 -28 796 700", role: "img" });
   svg.setAttribute("aria-label", `${chart.type}. ${chart.defined.length} centers defined.`);
-  svgEl("polygon", { points: "200,-20 2,656 398,656", class: "body-ground" }, svg);
+  const clip = svgEl("clipPath", { id: "hd-body-clip" }, svgEl("defs", {}, svg));
+  svgEl("polygon", { points: "200,-20 -190,656 590,656" }, clip);
+  svgEl("polygon", { points: "200,-20 -190,656 590,656", class: "body-ground" }, svg);
   svgEl("path", {
-    d: "M208,-6 C248,-8 274,22 272,68 C270,98 258,118 250,136 C258,154 252,172 234,186 L230,208 C292,224 348,252 366,282 L304,296 C256,274 222,266 200,266 C178,266 144,274 96,296 L34,282 C52,252 108,224 170,208 L166,186 C148,172 142,154 150,136 L136,122 L150,106 L128,90 C146,72 160,48 168,28 C176,10 188,-4 208,-6 Z",
+    d: [
+      "M206,-12",
+      "C228,4 246,32 250,60",
+      "C254,88 246,110 262,126",
+      "C274,140 280,156 274,174",
+      "L270,210",
+      "L364,250",
+      "C382,266 374,288 346,306",
+      "C400,390 456,500 512,630",
+      "L488,648",
+      "L-88,648",
+      "L-112,630",
+      "C-56,500 0,390 54,306",
+      "C26,288 18,266 36,250",
+      "L124,210",
+      "L116,194",
+      "L104,182",
+      "L100,170",
+      "L112,156",
+      "L138,140",
+      "C158,124 176,88 188,50",
+      "C196,24 202,4 206,-12",
+      "Z",
+    ].join(" "),
     class: "body-figure",
+    "clip-path": "url(#hd-body-clip)",
   }, svg);
   const defined = new Set(chart.defined);
   const complete = new Map();
