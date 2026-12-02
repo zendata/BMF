@@ -550,10 +550,15 @@ a:focus-visible {
 
 .hd-board {
   display: grid;
-  grid-template-columns: minmax(8.2rem, 1fr) minmax(15rem, 22rem) minmax(8.2rem, 1fr);
-  gap: 0.3rem 0.7rem;
-  align-items: start;
+  grid-template-columns: auto minmax(12rem, 1fr) auto;
+  gap: 0.8rem 1.4rem;
+  align-items: center;
   margin: 0.6rem 0 1rem;
+}
+
+.hd-side {
+  border-radius: 1.15rem;
+  padding: 0.65rem 0.85rem 0.8rem;
 }
 
 .hd-side h3 { margin: 0.2rem 0; font-size: 1.05rem; }
@@ -569,15 +574,31 @@ a:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-.hd-side.design { color: #8a3d48; }
+.hd-side.design {
+  color: #8a3d48;
+  background: #fbf4f3;
+  border: 1.5px solid #efd0cc;
+}
 
-.hd-side.personality { color: #243140; }
+.hd-side.personality {
+  color: #243140;
+  background: #f3f7fa;
+  border: 1.5px solid #d3e0ea;
+}
 
 .hd-glyph { font-size: 1.05rem; }
 
-.bodygraph-wrap { width: 100%; margin: 0; }
+.bodygraph-wrap {
+  width: min(100%, 22rem);
+  margin: 0 auto;
+  justify-self: center;
+}
 
 .bodygraph-wrap svg { width: 100%; height: auto; display: block; }
+
+.body-ground { fill: #e4dfd8; }
+
+.body-figure { fill: #c9c2b8; }
 
 .body-center { stroke: #8a7a68; stroke-width: 1.4; }
 

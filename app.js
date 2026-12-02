@@ -434,8 +434,13 @@ const DEFINITION_LABEL = {
 };
 
 function bodygraphFigure(chart) {
-  const svg = svgEl("svg", { viewBox: "0 0 400 660", role: "img" });
+  const svg = svgEl("svg", { viewBox: "0 -28 400 688", role: "img" });
   svg.setAttribute("aria-label", `${chart.type}. ${chart.defined.length} centers defined.`);
+  svgEl("polygon", { points: "200,-20 2,656 398,656", class: "body-ground" }, svg);
+  svgEl("path", {
+    d: "M200,-4 C252,-4 286,42 276,96 C268,136 238,158 226,176 L236,204 C308,222 368,262 378,304 L334,322 C298,274 246,248 218,256 L206,528 C202,572 220,600 238,652 L194,652 L182,548 L170,652 L128,652 C148,600 166,572 162,528 L150,256 C122,248 70,274 34,322 L-6,304 C6,262 66,222 138,204 L152,176 C112,156 84,108 98,64 C112,22 148,-4 200,-4 Z",
+    class: "body-figure",
+  }, svg);
   const defined = new Set(chart.defined);
   const complete = new Map();
   chart.channels.forEach((channel) => {
