@@ -438,7 +438,7 @@ function bodygraphFigure(chart) {
   svg.setAttribute("aria-label", `${chart.type}. ${chart.defined.length} centers defined.`);
   svgEl("polygon", { points: "200,-20 2,656 398,656", class: "body-ground" }, svg);
   svgEl("path", {
-    d: "M200,-4 C252,-4 286,42 276,96 C268,136 238,158 226,176 L236,204 C308,222 368,262 378,304 L334,322 C298,274 246,248 218,256 L206,528 C202,572 220,600 238,652 L194,652 L182,548 L170,652 L128,652 C148,600 166,572 162,528 L150,256 C122,248 70,274 34,322 L-6,304 C6,262 66,222 138,204 L152,176 C112,156 84,108 98,64 C112,22 148,-4 200,-4 Z",
+    d: "M208,-6 C248,-8 274,22 272,68 C270,98 258,118 250,136 C258,154 252,172 234,186 L230,208 C292,224 348,252 366,282 L304,296 C256,274 222,266 200,266 C178,266 144,274 96,296 L34,282 C52,252 108,224 170,208 L166,186 C148,172 142,154 150,136 L136,122 L150,106 L128,90 C146,72 160,48 168,28 C176,10 188,-4 208,-6 Z",
     class: "body-figure",
   }, svg);
   const defined = new Set(chart.defined);
@@ -464,35 +464,36 @@ function bodygraphFigure(chart) {
     if (earlier) return "design";
     return "";
   }
-  function drawLink(x1, y1, x2, y2, tone) {
-    if (tone === "both") {
-      const dx = x2 - x1;
-      const dy = y2 - y1;
-      const len = Math.hypot(dx, dy) || 1;
-      const ox = (-dy / len) * 2.2;
-      const oy = (dx / len) * 2.2;
-      svgEl("line", { x1: x1 + ox, y1: y1 + oy, x2: x2 + ox, y2: y2 + oy, class: "body-channel design" }, svg);
-      svgEl("line", { x1: x1 - ox, y1: y1 - oy, x2: x2 - ox, y2: y2 - oy, class: "body-channel personality" }, svg);
+  function drawSpan(x1, y1, x2, y2, tone) {
+    if (!tone) {
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel open-edge" }, svg);
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel open" }, svg);
       return;
     }
-    svgEl("line", { x1, y1, x2, y2, class: tone ? `body-channel ${tone}` : "body-channel" }, svg);
+    if (tone === "both") {
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel design" }, svg);
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel personality striped" }, svg);
+      return;
+    }
+    svgEl("line", {
+      x1, y1, x2, y2,
+      class: tone === "design" ? "body-channel design" : "body-channel personality",
+    }, svg);
   }
-  BMFDesign.CHANNELS.forEach(([a, b]) => {
-    const key = [a, b].sort((x, y) => x - y).join("-");
-    if (complete.has(key)) return;
-    const [x1, y1] = GATE_AT[a];
-    const [x2, y2] = GATE_AT[b];
-    drawLink(x1, y1, x2, y2, "");
-  });
-  chart.channels.forEach((channel) => {
-    const [a, b] = channel.gates;
-    const [x1, y1] = GATE_AT[a];
-    const [x2, y2] = GATE_AT[b];
-    const left = strokeFor(a);
-    const right = strokeFor(b);
-    const tone = left === right ? left : "both";
-    drawLink(x1, y1, x2, y2, tone || "personality");
-  });
+  function drawLink(x1, y1, x2, y2, toneA, toneB) {
+    if (!toneA || !toneB) {
+      drawSpan(x1, y1, x2, y2, "");
+      return;
+    }
+    if (toneA === toneB && toneA !== "both") {
+      drawSpan(x1, y1, x2, y2, toneA);
+      return;
+    }
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    drawSpan(x1, y1, mx, my, toneA);
+    drawSpan(mx, my, x2, y2, toneB);
+  }
   Object.entries(BODY).forEach(([name, shape]) => {
     const polygon = svgEl("polygon", {
       points: shape.points,
@@ -501,6 +502,19 @@ function bodygraphFigure(chart) {
         : `body-center ${CENTER_FILL[name]} open`,
     }, svg);
     svgEl("title", {}, polygon).textContent = CENTER_LABEL[name] || name;
+  });
+  BMFDesign.CHANNELS.forEach(([a, b]) => {
+    const key = [a, b].sort((x, y) => x - y).join("-");
+    if (complete.has(key)) return;
+    const [x1, y1] = GATE_AT[a];
+    const [x2, y2] = GATE_AT[b];
+    drawLink(x1, y1, x2, y2, "", "");
+  });
+  chart.channels.forEach((channel) => {
+    const [a, b] = channel.gates;
+    const [x1, y1] = GATE_AT[a];
+    const [x2, y2] = GATE_AT[b];
+    drawLink(x1, y1, x2, y2, strokeFor(a), strokeFor(b));
   });
   Object.entries(GATE_AT).forEach(([gate, point]) => {
     const number = Number(gate);
@@ -702,7 +716,7 @@ function renderHumanDesign(chart, person) {
   const wheel = mandalaFigure(chart, "The 64 gates in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier.");
   header.append(el("p", {
     class: "hint",
-    text: "Black numbers and channels are the birth. Red ones are the design moment, when the Sun was 88° earlier. An R after a gate means that planet is retrograde. The gates come from the tropical zodiac, so eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
+    text: "A white line joins two gates that are not both active. A black line means both gates come from the birth, and a red line means both come from the design moment. A line that changes halfway has one gate from each. Black numbers are the birth and red numbers are the design moment. An R after a gate means that planet is retrograde. The gates come from the tropical zodiac, so eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
   }));
   designPanel.replaceChildren(header, facts, board, centers, channels, wheel);
   designPanel.hidden = false;

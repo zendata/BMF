@@ -618,11 +618,17 @@ a:focus-visible {
 
 .body-center.solar.defined { fill: #d09a55; }
 
-.body-channel { fill: none; stroke: rgba(120, 130, 145, 0.35); stroke-width: 3; stroke-linecap: round; }
+.body-channel { fill: none; stroke-linecap: butt; }
 
-.body-channel.personality { stroke: #243140; stroke-width: 5; }
+.body-channel.open-edge { stroke: #d4cdc4; stroke-width: 5.5; }
 
-.body-channel.design { stroke: #c45b68; stroke-width: 5; }
+.body-channel.open { stroke: #fffefb; stroke-width: 3.4; }
+
+.body-channel.personality { stroke: #243140; stroke-width: 4.5; }
+
+.body-channel.design { stroke: #c45b68; stroke-width: 4.5; }
+
+.body-channel.striped { stroke-dasharray: 4 4; }
 
 .body-gate { fill: #b0a89c; font-size: 9px; }
 
