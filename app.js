@@ -522,6 +522,96 @@ function bodygraphFigure(chart) {
   return figure;
 }
 
+const GK_LAYOUT = {
+  "Life’s Work": { x: 400, y: 72, fill: "#4d7eae" },
+  Pearl: { x: 400, y: 214, fill: "#4d7eae" },
+  Culture: { x: 590, y: 246, fill: "#2f8f8a" },
+  Evolution: { x: 748, y: 360, fill: "#5f8f58" },
+  Vocation: { x: 214, y: 300, fill: "#c45b68" },
+  Radiance: { x: 64, y: 430, fill: "#5f8f58" },
+  SQ: { x: 400, y: 392, fill: "#c45b68" },
+  IQ: { x: 214, y: 470, fill: "#c47a9a" },
+  EQ: { x: 560, y: 470, fill: "#c45b68" },
+  Attraction: { x: 150, y: 610, fill: "#5f8f58" },
+  Purpose: { x: 330, y: 748, fill: "#5f8f58" },
+};
+
+const GK_LINKS = [
+  ["Life’s Work", "Radiance"],
+  ["Life’s Work", "Evolution"],
+  ["Radiance", "Purpose"],
+  ["Evolution", "Purpose"],
+  ["Life’s Work", "Pearl"],
+  ["Pearl", "Culture"],
+  ["Culture", "Evolution"],
+  ["Pearl", "Vocation"],
+  ["Vocation", "SQ"],
+  ["SQ", "EQ"],
+  ["SQ", "IQ"],
+  ["IQ", "Attraction"],
+  ["Attraction", "Radiance"],
+  ["Attraction", "Purpose"],
+];
+
+function geneSpheres(chart) {
+  const map = {};
+  chart.sequences.forEach((sequence) => {
+    sequence.spheres.forEach((sphere) => { map[sphere.name] = sphere; });
+  });
+  return map;
+}
+
+function profileFigure(chart) {
+  const spheres = geneSpheres(chart);
+  const svg = svgEl("svg", { viewBox: "0 0 820 860", role: "img" });
+  svg.setAttribute("aria-label", "The eleven Gene Keys spheres, arranged as the hologenetic profile.");
+  const radius = 28;
+  GK_LINKS.forEach(([from, to]) => {
+    const a = GK_LAYOUT[from];
+    const b = GK_LAYOUT[to];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const len = Math.hypot(dx, dy) || 1;
+    svgEl("line", {
+      x1: a.x + (dx / len) * radius,
+      y1: a.y + (dy / len) * radius,
+      x2: b.x - (dx / len) * radius,
+      y2: b.y - (dy / len) * radius,
+      class: "gk-link",
+    }, svg);
+  });
+  Object.entries(GK_LAYOUT).forEach(([name, place]) => {
+    const sphere = spheres[name];
+    if (!sphere) return;
+    svgEl("circle", { cx: place.x, cy: place.y, r: radius, fill: place.fill, class: "gk-orb" }, svg);
+    const key = svgEl("text", {
+      x: place.x, y: place.y, class: "gk-key", "text-anchor": "middle", "dominant-baseline": "central",
+    }, svg);
+    key.textContent = `${sphere.gate}.${sphere.line}`;
+    const title = svgEl("text", {
+      x: place.x, y: place.y - radius - 8, class: "gk-name", "text-anchor": "middle",
+    }, svg);
+    title.textContent = name;
+    const lines = [
+      ["★", sphere.siddhi],
+      ["△", sphere.gift],
+      ["▽", sphere.shadow],
+    ];
+    lines.forEach(([mark, word], index) => {
+      const row = svgEl("text", {
+        x: place.x, y: place.y + radius + 16 + index * 12, class: "gk-freq", "text-anchor": "middle",
+      }, svg);
+      row.textContent = `${mark} ${word}`;
+    });
+  });
+  const figure = el("figure", { class: "gk-profile" });
+  figure.append(svg);
+  figure.append(el("figcaption", {
+    text: "The profile. Life’s Work, Evolution, Radiance, and Purpose form the outer triangle. Pearl, Culture, and Vocation sit inside it. Attraction, IQ, EQ, and SQ are the Venus path. A star is the siddhi, an upward triangle the gift, and a downward triangle the shadow. The names are Richard Rudd’s.",
+  }));
+  return figure;
+}
+
 function renderGeneChart(chart, person) {
   const header = el("header", {});
   header.append(el("p", { class: "eyebrow", text: "Gene chart" }));
@@ -533,6 +623,7 @@ function renderGeneChart(chart, person) {
     class: "hint",
     text: "Each key is a spectrum: the shadow, the gift, and the siddhi. The names are Richard Rudd’s. The page calculates which keys belong to this birth. It is a contemplative map, not a measurement of the body.",
   }));
+  const profile = profileFigure(chart);
   const wheel = mandalaFigure(chart, "The 64 Gene Keys in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier. The larger dots are the Sun and the Earth.");
   const blocks = chart.sequences.map((sequence) => {
     const block = el("section", { class: "angel-set" });
@@ -552,7 +643,7 @@ function renderGeneChart(chart, person) {
     block.append(grid);
     return block;
   });
-  genePanel.replaceChildren(header, wheel, ...blocks);
+  genePanel.replaceChildren(header, profile, wheel, ...blocks);
   genePanel.hidden = false;
   genePanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }

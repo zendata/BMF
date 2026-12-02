@@ -163,6 +163,20 @@ h2, h3, .sign-card h3 {
 
 .sphere-line { margin: 0.35rem 0 0; }
 
+.gk-profile { width: min(100%, 820px); margin: 0.4rem auto 1rem; }
+
+.gk-profile svg { width: 100%; height: auto; display: block; }
+
+.gk-link { stroke: #c4b8a8; stroke-width: 1.6; }
+
+.gk-orb { stroke: rgba(255, 250, 243, 0.85); stroke-width: 2; }
+
+.gk-key { fill: #fffaf3; font-size: 15px; font-weight: 600; }
+
+.gk-name { fill: #243140; font-size: 12px; font-weight: 600; }
+
+.gk-freq { fill: #3e4854; font-size: 9px; }
+
 .two-skies {
   display: grid;
   grid-template-columns: 1fr 1fr;
