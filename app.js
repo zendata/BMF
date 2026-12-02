@@ -12,18 +12,11 @@ const unknownInput = document.querySelector("#time-unknown");
 const placeInput = document.querySelector("#place");
 const placeList = document.querySelector("#place-list");
 const placePicked = document.querySelector("#place-picked");
-const castButton = document.querySelector("#cast");
-const readingTabs = [...document.querySelectorAll(".reading-tabs [role='tab']")];
+const readingTabs = [...document.querySelectorAll(".reading-tabs button")];
 const genePanel = document.querySelector("#genes");
 const designPanel = document.querySelector("#design");
-let activeReading = "chart";
-
-const TAB_LABEL = {
-  chart: "Cast the chart",
-  angels: "Show my angels",
-  genes: "Show the Gene chart",
-  design: "Show Human Design",
-};
+let activeReading = null;
+let chooseSeq = 0;
 const statusLine = document.querySelector("#status");
 const reading = document.querySelector("#reading");
 const angelsPanel = document.querySelector("#angels");
@@ -107,40 +100,38 @@ document.addEventListener("click", (event) => {
 
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  showActiveReading();
+  if (activeReading) showReading(activeReading);
 });
 
-readingTabs.forEach((tab, index) => {
-  tab.addEventListener("click", () => selectReading(tab.dataset.reading));
-  tab.addEventListener("keydown", (event) => {
-    if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
-    event.preventDefault();
-    const direction = event.key === "ArrowRight" ? 1 : -1;
-    const next = readingTabs[(index + direction + readingTabs.length) % readingTabs.length];
-    selectReading(next.dataset.reading);
-    next.focus();
-  });
+readingTabs.forEach((tab) => {
+  tab.addEventListener("click", () => showReading(tab.dataset.reading));
 });
 
-function selectReading(reading) {
+function markReading(reading) {
   activeReading = reading;
   readingTabs.forEach((tab) => {
-    const on = tab.dataset.reading === reading;
-    tab.setAttribute("aria-selected", on ? "true" : "false");
-    tab.tabIndex = on ? 0 : -1;
-    const panel = document.getElementById(tab.getAttribute("aria-controls"));
-    if (panel) panel.hidden = !on;
+    tab.setAttribute("aria-pressed", tab.dataset.reading === reading ? "true" : "false");
   });
-  castButton.textContent = TAB_LABEL[reading];
   const needsPlace = reading !== "angels";
   nameInput.required = needsPlace;
   placeInput.required = needsPlace;
 }
 
-function showActiveReading() {
-  if (activeReading === "chart") castChart();
-  else if (activeReading === "angels") showMyAngels();
-  else showSymbolReading(activeReading);
+function setReadingBusy(busy) {
+  readingTabs.forEach((tab) => {
+    tab.disabled = busy;
+  });
+}
+
+async function showReading(kind) {
+  const previous = activeReading;
+  const seq = ++chooseSeq;
+  markReading(kind);
+  let shown = false;
+  if (kind === "chart") shown = await castChart();
+  else if (kind === "angels") shown = await showMyAngels();
+  else shown = showSymbolReading(kind);
+  if (seq === chooseSeq && !shown) markReading(previous);
 }
 
 let angelIndex = null;
@@ -167,9 +158,9 @@ async function showMyAngels() {
   const birth = birthMoment();
   if (birth.error) {
     setStatus(birth.error, "error");
-    return;
+    return false;
   }
-  castButton.disabled = true;
+  setReadingBusy(true);
   setStatus("");
   try {
     if (!angelIndex) angelIndex = createAngelIndex(await loadAngelCatalog());
@@ -183,10 +174,12 @@ async function showMyAngels() {
     angelsPanel.replaceChildren(...sets);
     angelsPanel.hidden = false;
     angelsPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
   } catch {
     setStatus("The angel list could not be read.", "error");
+    return false;
   } finally {
-    castButton.disabled = false;
+    setReadingBusy(false);
   }
 }
 
@@ -201,17 +194,18 @@ function showSymbolReading(kind) {
   const person = readPerson();
   if (person.error) {
     setStatus(person.error, "error");
-    return;
+    return false;
   }
   const chart = BMFDesign.fromBirth(person);
   if (chart.error) {
     setStatus(chart.error, "error");
-    return;
+    return false;
   }
   setStatus("");
   hideOtherReadings(kind);
   if (kind === "genes") renderGeneChart(chart, person);
   else renderHumanDesign(chart, person);
+  return true;
 }
 
 const CENTER_LABEL = {
@@ -920,30 +914,31 @@ async function castChart() {
   const person = readPerson();
   if (person.error) {
     setStatus(person.error, "error");
-    return;
+    return false;
   }
   saveNatalForm();
 
   chartController?.abort();
   chartController = new AbortController();
   const seq = ++requestSeq;
-  castButton.disabled = true;
+  setReadingBusy(true);
   setStatus(person.timeKnown ? "Casting the chart…" : "Casting the chart for noon…");
 
   try {
     const chart = await requestChart(person, chartController.signal);
-    if (seq !== requestSeq) return;
+    if (seq !== requestSeq) return false;
     if (!chart?.planets?.Sun || !chart.planets.Moon || !Number.isFinite(chart.ascendant)) {
       setStatus("The chart service returned an unexpected response.", "error");
-      return;
+      return false;
     }
     hideOtherReadings("chart");
     renderReading(chart, person);
     setStatus("");
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     reading.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    return true;
   } catch (error) {
-    if (error.name === "AbortError" || seq !== requestSeq) return;
+    if (error.name === "AbortError" || seq !== requestSeq) return false;
     if (error.status === 400 || error.status === 422) {
       setStatus(error.detail || "The chart service rejected that birth time or place.", "error");
     } else if (error.status === 404) {
@@ -958,8 +953,9 @@ async function castChart() {
       setStatus("The chart service could not be reached. Check the connection and try again.", "error");
     }
     console.error(error);
+    return false;
   } finally {
-    if (seq === requestSeq) castButton.disabled = false;
+    if (seq === requestSeq) setReadingBusy(false);
   }
 }
 

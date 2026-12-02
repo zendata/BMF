@@ -109,7 +109,7 @@ h2, h3, .sign-card h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 0.45rem;
-  margin-top: 1rem;
+  margin-top: 0.35rem;
 }
 
 .reading-tabs button {
@@ -123,7 +123,7 @@ h2, h3, .sign-card h3 {
   cursor: pointer;
 }
 
-.reading-tabs button[aria-selected="true"] {
+.reading-tabs button[aria-pressed="true"] {
   background: #8eabc4;
   border-color: transparent;
   color: #243140;
@@ -131,15 +131,9 @@ h2, h3, .sign-card h3 {
 
 .reading-tabs button:hover { background: #d5e4f0; }
 
-.reading-tabs button[aria-selected="true"]:hover { background: #7c9db8; }
+.reading-tabs button[aria-pressed="true"]:hover { background: #7c9db8; }
 
-.tab-copy {
-  margin-top: 0.75rem;
-  max-width: 40rem;
-  color: var(--ink-soft);
-}
-
-.tab-copy p { margin: 0; }
+.reading-tabs button:disabled { opacity: 0.55; cursor: wait; }
 
 .center-map, .gate-list {
   display: flex;
