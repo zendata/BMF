@@ -361,40 +361,85 @@ function placeSkyDots(svg, rows, className, radius, c) {
 }
 
 const BODY = {
-  Head: { c: [210, 72], points: "210,24 156,104 264,104", gates: [64, 61, 63] },
-  Ajna: { c: [210, 156], points: "156,118 264,118 210,196", gates: [47, 24, 4, 17, 43, 11] },
-  Throat: { c: [210, 248], points: "164,210 256,210 256,286 164,286", gates: [62, 23, 56, 16, 20, 31, 8, 33, 45, 12, 35] },
-  G: { c: [210, 352], points: "210,292 268,352 210,412 152,352", gates: [7, 1, 13, 10, 15, 2, 46, 25] },
-  Heart: { c: [322, 318], points: "286,292 286,344 360,318", gates: [21, 40, 26, 51] },
-  Spleen: { c: [72, 392], points: "18,352 112,318 112,466", gates: [48, 57, 44, 50, 32, 28, 18] },
-  Sacral: { c: [210, 470], points: "164,428 256,428 256,512 164,512", gates: [5, 14, 29, 59, 9, 3, 42, 27, 34] },
-  Solar: { c: [338, 470], points: "286,430 390,430 338,530", gates: [6, 22, 36, 37, 30, 55, 49] },
-  Root: { c: [210, 582], points: "164,540 256,540 256,624 164,624", gates: [58, 38, 54, 53, 60, 52, 19, 39, 41] },
+  Head: { c: [200, 52], points: "200,16 148,92 252,92" },
+  Ajna: { c: [200, 132], points: "148,104 252,104 200,168" },
+  Throat: { c: [200, 228], points: "152,184 248,184 248,272 152,272" },
+  G: { c: [200, 348], points: "200,286 258,348 200,410 142,348" },
+  Heart: { c: [318, 338], points: "268,304 268,372 348,338" },
+  Spleen: { c: [78, 392], points: "18,348 128,308 128,478" },
+  Sacral: { c: [200, 478], points: "152,430 248,430 248,526 152,526" },
+  Solar: { c: [318, 488], points: "268,444 368,444 318,540" },
+  Root: { c: [200, 600], points: "152,556 248,556 248,644 152,644" },
+};
+
+const CENTER_FILL = {
+  Head: "head", Ajna: "ajna", Throat: "throat", G: "g", Heart: "heart",
+  Sacral: "sacral", Spleen: "spleen", Solar: "solar", Root: "root",
+};
+
+// Gate numbers sit on the channel they belong to, just inside their center.
+const GATE_AT = {
+  64: [168, 86], 61: [200, 34], 63: [232, 86],
+  47: [168, 112], 24: [200, 112], 4: [232, 112],
+  17: [168, 156], 43: [200, 156], 11: [232, 156],
+  62: [168, 196], 23: [200, 196], 56: [232, 196],
+  16: [164, 220], 20: [164, 246],
+  31: [176, 260], 8: [200, 260], 33: [224, 260],
+  45: [240, 206], 12: [240, 228], 35: [240, 252],
+  7: [184, 308], 1: [200, 302], 13: [216, 308],
+  10: [156, 348], 25: [244, 348],
+  15: [176, 392], 2: [200, 398], 46: [224, 392],
+  21: [292, 326], 51: [292, 352], 26: [304, 348], 40: [328, 336],
+  48: [102, 338], 57: [104, 368], 44: [98, 398], 50: [108, 432],
+  32: [116, 446], 28: [80, 404], 18: [72, 364],
+  5: [176, 444], 14: [200, 444], 29: [224, 444],
+  34: [160, 472], 59: [240, 472], 27: [160, 498],
+  9: [172, 514], 3: [200, 514], 42: [228, 514],
+  6: [300, 462], 22: [318, 456], 36: [338, 462],
+  37: [318, 500], 55: [304, 480], 49: [318, 480], 30: [334, 480],
+  52: [172, 572], 60: [200, 572], 53: [228, 572],
+  58: [170, 604], 38: [170, 628], 54: [192, 628],
+  19: [230, 604], 39: [230, 628], 41: [210, 628],
+};
+
+const PLANET_GLYPH = {
+  Sun: "☉", Earth: "⊕", Moon: "☽", NorthNode: "☊", SouthNode: "☋",
+  Mercury: "☿", Venus: "♀", Mars: "♂", Jupiter: "♃", Saturn: "♄",
+  Uranus: "♅", Neptune: "♆", Pluto: "♇",
+};
+
+const STRATEGY_LABEL = {
+  "Wait to respond": "To respond",
+  "Inform before acting": "To inform",
+  "Wait for the invitation": "Wait for the invitation",
+  "Wait through a lunar cycle": "Wait a lunar cycle",
+};
+
+const AUTHORITY_LABEL = {
+  Emotional: "Emotional — Solar Plexus",
+  Sacral: "Sacral",
+  Splenic: "Splenic",
+  Ego: "Ego",
+  "Self-projected": "Self-projected",
+  Lunar: "Lunar",
+  Outer: "Outer",
+};
+
+const DEFINITION_LABEL = {
+  None: "No definition",
+  Single: "Single definition",
+  Split: "Split definition",
+  "Triple split": "Triple split definition",
+  "Quadruple split": "Quadruple split definition",
 };
 
 function bodygraphFigure(chart) {
-  const svg = svgEl("svg", { viewBox: "-8 -18 436 688", role: "img" });
+  const svg = svgEl("svg", { viewBox: "0 0 400 660", role: "img" });
   svg.setAttribute("aria-label", `${chart.type}. ${chart.defined.length} centers defined.`);
   const defined = new Set(chart.defined);
-  const openChannels = new Set(chart.channels.map((channel) => channel.gates.slice().sort((a, b) => a - b).join("-")));
-  BMFDesign.CHANNELS.forEach(([a, b, left, right]) => {
-    const on = openChannels.has([a, b].sort((x, y) => x - y).join("-"));
-    if (on) return;
-    const [x1, y1] = BODY[left].c;
-    const [x2, y2] = BODY[right].c;
-    svgEl("line", { x1, y1, x2, y2, class: "body-channel" }, svg);
-  });
+  const complete = new Map();
   chart.channels.forEach((channel) => {
-    const [left, right] = channel.centers;
-    const [x1, y1] = BODY[left].c;
-    const [x2, y2] = BODY[right].c;
-    svgEl("line", { x1, y1, x2, y2, class: "body-channel defined" }, svg);
-  });
-  Object.entries(BODY).forEach(([name, shape]) => {
-    svgEl("polygon", {
-      points: shape.points,
-      class: defined.has(name) ? "body-center defined" : "body-center open",
-    }, svg);
+    complete.set(channel.gates.slice().sort((a, b) => a - b).join("-"), channel);
   });
   const personality = new Map();
   const design = new Map();
@@ -406,32 +451,74 @@ function bodygraphFigure(chart) {
     if (!design.has(row.gate)) design.set(row.gate, []);
     design.get(row.gate).push(row.line);
   });
-  Object.values(BODY).forEach((shape) => {
-    shape.gates.forEach((gate, index) => {
-      const angle = -Math.PI / 2 + (index * 2 * Math.PI) / shape.gates.length;
-      const x = shape.c[0] + Math.cos(angle) * 46;
-      const y = shape.c[1] + Math.sin(angle) * 46;
-      const born = personality.get(gate);
-      const earlier = design.get(gate);
-      let tone = "body-gate";
-      if (born && earlier) tone = "body-gate both";
-      else if (born) tone = "body-gate born";
-      else if (earlier) tone = "body-gate earlier";
-      const text = svgEl("text", {
-        x, y, class: tone, "text-anchor": "middle", "dominant-baseline": "central",
-      }, svg);
-      text.textContent = String(gate);
-      const title = [];
-      if (born) title.push(`Birth ${gate}.${born.join(",")}`);
-      if (earlier) title.push(`Design ${gate}.${earlier.join(",")}`);
-      if (title.length) svgEl("title", {}, text).textContent = title.join(" · ");
-    });
+  function strokeFor(gate) {
+    const born = personality.has(gate);
+    const earlier = design.has(gate);
+    if (born && earlier) return "both";
+    if (born) return "personality";
+    if (earlier) return "design";
+    return "";
+  }
+  function drawLink(x1, y1, x2, y2, tone) {
+    if (tone === "both") {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy) || 1;
+      const ox = (-dy / len) * 2.2;
+      const oy = (dx / len) * 2.2;
+      svgEl("line", { x1: x1 + ox, y1: y1 + oy, x2: x2 + ox, y2: y2 + oy, class: "body-channel design" }, svg);
+      svgEl("line", { x1: x1 - ox, y1: y1 - oy, x2: x2 - ox, y2: y2 - oy, class: "body-channel personality" }, svg);
+      return;
+    }
+    svgEl("line", { x1, y1, x2, y2, class: tone ? `body-channel ${tone}` : "body-channel" }, svg);
+  }
+  BMFDesign.CHANNELS.forEach(([a, b]) => {
+    const key = [a, b].sort((x, y) => x - y).join("-");
+    if (complete.has(key)) return;
+    const [x1, y1] = GATE_AT[a];
+    const [x2, y2] = GATE_AT[b];
+    drawLink(x1, y1, x2, y2, "");
   });
-  const figure = el("figure", { class: "wheel-wrap bodygraph-wrap" });
+  chart.channels.forEach((channel) => {
+    const [a, b] = channel.gates;
+    const [x1, y1] = GATE_AT[a];
+    const [x2, y2] = GATE_AT[b];
+    const left = strokeFor(a);
+    const right = strokeFor(b);
+    const tone = left === right ? left : "both";
+    drawLink(x1, y1, x2, y2, tone || "personality");
+  });
+  Object.entries(BODY).forEach(([name, shape]) => {
+    const polygon = svgEl("polygon", {
+      points: shape.points,
+      class: defined.has(name)
+        ? `body-center ${CENTER_FILL[name]} defined`
+        : `body-center ${CENTER_FILL[name]} open`,
+    }, svg);
+    svgEl("title", {}, polygon).textContent = CENTER_LABEL[name] || name;
+  });
+  Object.entries(GATE_AT).forEach(([gate, point]) => {
+    const number = Number(gate);
+    const born = personality.get(number);
+    const earlier = design.get(number);
+    let x = point[0];
+    let y = point[1];
+    let tone = "body-gate";
+    if (born && earlier) tone = "body-gate both";
+    else if (born) tone = "body-gate born";
+    else if (earlier) tone = "body-gate earlier";
+    const text = svgEl("text", {
+      x, y, class: tone, "text-anchor": "middle", "dominant-baseline": "central",
+      stroke: "#fffaf3", "stroke-width": "3", "paint-order": "stroke",
+    }, svg);
+    text.textContent = String(number);
+    const title = [];
+    if (born) title.push(`Birth ${number}.${born.join(",")}`);
+    if (earlier) title.push(`Design ${number}.${earlier.join(",")}`);
+    if (title.length) svgEl("title", {}, text).textContent = title.join(" · ");
+  });
+  const figure = el("figure", { class: "bodygraph-wrap" });
   figure.append(svg);
-  figure.append(el("figcaption", {
-    text: "The bodygraph. Filled centers are defined. Blue numbers are the birth. Pink numbers are 88° earlier.",
-  }));
   return figure;
 }
 
@@ -474,30 +561,35 @@ function renderHumanDesign(chart, person) {
   const header = el("header", {});
   header.append(el("p", { class: "eyebrow", text: "Human Design" }));
   header.append(el("h2", { text: `${person.name}’s Human Design` }));
-  header.append(el("p", { class: "reading-meta", text: `${person.dateLabel} · ${person.timeLabel} · ${person.placeLabel}` }));
-  const designWhen = formatZoneTime(chart.designWhen, person.timezone);
-  header.append(el("p", { class: "reading-meta", text: `Design moment ${designWhen}, when the Sun was 88° earlier.` }));
   const note = symbolNote(person);
   if (note) header.append(el("p", { class: "warning", text: note }));
-  header.append(el("p", {
-    class: "hint",
-    text: "The gates come from the tropical zodiac. Eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
-  }));
-  const wheel = mandalaFigure(chart, "The 64 gates in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier.");
-  const body = bodygraphFigure(chart);
-  const facts = el("div", { class: "big-three" });
+  const birthUtc = BMFChart.civilToUtc(
+    person.year, person.month, person.day, person.hour, person.minute, person.timezone,
+  );
+  const facts = el("div", { class: "hd-facts" });
+  const left = el("div", {});
   [
     ["Type", chart.type],
-    ["Strategy", chart.strategy],
-    ["Authority", chart.authority],
-    ["Profile", chart.angle ? `${chart.profile} · ${chart.angle}` : chart.profile],
-    ["Definition", chart.definition],
-  ].forEach(([label, value]) => {
-    const card = el("article", { class: "sign-card" });
-    card.append(el("p", { class: "eyebrow", text: label }));
-    card.append(el("h3", { text: value }));
-    facts.append(card);
-  });
+    ["Profile", chart.profile],
+    ["Definition", DEFINITION_LABEL[chart.definition] || chart.definition],
+    ["Authority", AUTHORITY_LABEL[chart.authority] || chart.authority],
+    ["Strategy", STRATEGY_LABEL[chart.strategy] || chart.strategy],
+    ["Not-self theme", chart.notSelf],
+    ["Incarnation cross", chart.cross?.text || ""],
+  ].forEach(([label, value]) => left.append(sheetFact(label, value)));
+  const right = el("div", {});
+  [
+    ["Birth, local", `${person.dateLabel}, ${person.timeLabel}`],
+    ["Birth, universal", formatZoneTime(birthUtc, "UTC")],
+    ["Design, universal", formatZoneTime(chart.designWhen, "UTC")],
+    ["Birthplace", person.placeLabel],
+    ["Time zone", zoneCaption(birthUtc, person.timezone)],
+  ].forEach(([label, value]) => right.append(sheetFact(label, value)));
+  facts.append(left, right);
+  const board = el("div", { class: "hd-board" });
+  board.append(planetColumn("Design", "design", "88° of solar arc earlier", chart.design));
+  board.append(bodygraphFigure(chart));
+  board.append(planetColumn("Personality", "personality", "The birth moment", chart.personality));
   const centers = el("div", { class: "center-map" });
   chart.centers.forEach((center) => {
     centers.append(el("span", {
@@ -511,24 +603,47 @@ function renderHumanDesign(chart, person) {
       ? `Channels ${chart.channels.map((channel) => channel.gates.join("–")).join(", ")}`
       : "No channel is complete.",
   });
-  const skies = el("div", { class: "two-skies" });
-  skies.append(activationColumn("Personality", "The birth moment", chart.personality));
-  skies.append(activationColumn("Design", "88° of solar arc earlier", chart.design));
-  designPanel.replaceChildren(header, body, wheel, facts, centers, channels, skies);
+  const wheel = mandalaFigure(chart, "The 64 gates in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier.");
+  header.append(el("p", {
+    class: "hint",
+    text: "Black numbers and channels are the birth. Red ones are the design moment, when the Sun was 88° earlier. An R after a gate means that planet is retrograde. The gates come from the tropical zodiac, so eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
+  }));
+  designPanel.replaceChildren(header, facts, board, centers, channels, wheel);
   designPanel.hidden = false;
   designPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-function activationColumn(title, note, rows) {
-  const column = el("section", { class: "sign-card" });
+function sheetFact(label, value) {
+  const row = el("p", { class: "hd-fact" });
+  row.append(el("span", { text: label }));
+  row.append(document.createTextNode(value));
+  return row;
+}
+
+function zoneCaption(date, timeZone) {
+  if (!timeZone) return "";
+  try {
+    const parts = new Intl.DateTimeFormat("en-GB", {
+      timeZone, timeZoneName: "shortOffset", hour: "2-digit",
+    }).formatToParts(date);
+    const offset = (parts.find((part) => part.type === "timeZoneName")?.value || "").replace("GMT", "UT ");
+    return offset ? `${timeZone} (${offset})` : timeZone;
+  } catch {
+    return timeZone;
+  }
+}
+
+function planetColumn(title, tone, note, rows) {
+  const column = el("section", { class: `hd-side ${tone}` });
   column.append(el("h3", { text: title }));
   column.append(el("p", { class: "hint", text: note }));
-  const list = el("div", { class: "gate-list" });
+  const list = el("ol", {});
   rows.forEach((row) => {
-    list.append(el("span", {
-      class: "gate-chip",
-      text: `${PLANET_LABEL[row.name] || row.name} ${row.gate}.${row.line}`,
-    }));
+    const item = el("li", {});
+    item.append(el("span", { class: "hd-glyph", text: PLANET_GLYPH[row.name] || "" }));
+    item.append(el("span", { text: `${row.gate}.${row.line}${row.retrograde ? " R" : ""}` }));
+    item.title = `${PLANET_LABEL[row.name] || row.name}, gate ${row.gate} line ${row.line}${row.retrograde ? ", retrograde" : ""}`;
+    list.append(item);
   });
   column.append(list);
   return column;

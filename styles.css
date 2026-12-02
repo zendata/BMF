@@ -517,25 +517,85 @@ a:focus-visible {
 
 .mandala-hub.design { fill: #8a4d58; font-size: 12px; }
 
-.bodygraph-wrap { width: min(100%, 420px); }
+.hd-facts {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 0.15rem 1.6rem;
+  margin: 0.7rem 0 0.4rem;
+}
 
-.body-center { stroke: #8a7a68; stroke-width: 1.5; }
+.hd-fact {
+  display: grid;
+  grid-template-columns: 8.4rem minmax(0, 1fr);
+  column-gap: 0.55rem;
+  align-items: baseline;
+  margin: 0.28rem 0;
+}
+
+.hd-fact span { min-width: 0; color: #5c564c; }
+
+.hd-board {
+  display: grid;
+  grid-template-columns: minmax(8.2rem, 1fr) minmax(15rem, 22rem) minmax(8.2rem, 1fr);
+  gap: 0.3rem 0.7rem;
+  align-items: start;
+  margin: 0.6rem 0 1rem;
+}
+
+.hd-side h3 { margin: 0.2rem 0; font-size: 1.05rem; }
+
+.hd-side ol { list-style: none; margin: 0.3rem 0 0; padding: 0; }
+
+.hd-side li {
+  display: grid;
+  grid-template-columns: 1.35rem auto;
+  gap: 0.35rem;
+  align-items: baseline;
+  padding: 0.16rem 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-side.design { color: #8a3d48; }
+
+.hd-side.personality { color: #243140; }
+
+.hd-glyph { font-size: 1.05rem; }
+
+.bodygraph-wrap { width: 100%; margin: 0; }
+
+.bodygraph-wrap svg { width: 100%; height: auto; display: block; }
+
+.body-center { stroke: #8a7a68; stroke-width: 1.4; }
 
 .body-center.open { fill: #fffaf3; }
 
-.body-center.defined { fill: #d5e4f0; }
+.body-center.head.defined,
+.body-center.g.defined { fill: #f3e27a; }
 
-.body-channel { fill: none; stroke: rgba(120, 130, 145, 0.28); stroke-width: 4; stroke-linecap: round; }
+.body-center.ajna.defined { fill: #b7d48a; }
 
-.body-channel.defined { stroke: #6e93b0; stroke-width: 8; }
+.body-center.throat.defined,
+.body-center.spleen.defined,
+.body-center.root.defined { fill: #c4a574; }
 
-.body-gate { fill: #b0a89c; font-size: 8px; }
+.body-center.heart.defined,
+.body-center.sacral.defined { fill: #e07a72; }
+
+.body-center.solar.defined { fill: #d09a55; }
+
+.body-channel { fill: none; stroke: rgba(120, 130, 145, 0.35); stroke-width: 3; stroke-linecap: round; }
+
+.body-channel.personality { stroke: #243140; stroke-width: 5; }
+
+.body-channel.design { stroke: #c45b68; stroke-width: 5; }
+
+.body-gate { fill: #b0a89c; font-size: 9px; }
 
 .body-gate.born { fill: #243140; font-size: 11px; font-weight: 600; }
 
-.body-gate.earlier { fill: #8a4d58; font-size: 11px; font-weight: 600; }
+.body-gate.earlier { fill: #8a3d48; font-size: 11px; font-weight: 600; }
 
-.body-gate.both { fill: #4d7eae; font-size: 11px; font-weight: 600; }
+.body-gate.both { fill: #4d5f86; font-size: 11px; font-weight: 600; }
 
 .sign-fire { fill: #f6e4d8; }
 
@@ -807,7 +867,7 @@ a:hover { color: #243140; }
 }
 
 @media (max-width: 760px) {
-  .when, .big-three, .balance, .houses, .angles, .two-skies {
+  .when, .big-three, .balance, .houses, .angles, .two-skies, .hd-facts, .hd-board {
     grid-template-columns: 1fr;
   }
   .angles { grid-template-columns: 1fr 1fr; }
