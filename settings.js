@@ -102,15 +102,50 @@ function writeNowCookie(on) {
     + "; SameSite=Lax" + secure;
 }
 
-function effectiveShowCurrentAngels() {
-  const fromCookie = readNowCookie();
+function readFlagCookie(name) {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp("(?:^|;\\s*)" + name + "=([^;]*)"));
+  if (!match) return null;
+  try {
+    return knownNow(decodeURIComponent(match[1]));
+  } catch {
+    return null;
+  }
+}
+
+function writeFlagCookie(name, on) {
+  if (typeof document === "undefined") return;
+  const secure = location.protocol === "https:" ? "; Secure" : "";
+  document.cookie = name + "=" + (on ? "1" : "0")
+    + "; Max-Age=" + IANGELS_TIMING_MAX_AGE
+    + "; Path=" + siteCookiePath()
+    + "; SameSite=Lax" + secure;
+}
+
+function storedFlag(cookieName, storageKey) {
+  const fromCookie = readFlagCookie(cookieName);
   if (fromCookie !== null) return fromCookie;
   const saved = iangelsSaved();
   if (saved) {
-    const stored = knownNow(saved.angelsNow);
+    const stored = knownNow(saved[storageKey]);
     if (stored !== null) return stored;
   }
   return false;
+}
+
+function effectiveShowCurrentAngels() {
+  return storedFlag(IANGELS_NOW_COOKIE, "angelsNow");
+}
+
+var IANGELS_GENE_WHEEL_COOKIE = "iangels-gene-wheel";
+var IANGELS_DESIGN_WHEEL_COOKIE = "iangels-design-wheel";
+
+function effectiveShowGeneWheel() {
+  return storedFlag(IANGELS_GENE_WHEEL_COOKIE, "geneWheel");
+}
+
+function effectiveShowDesignWheel() {
+  return storedFlag(IANGELS_DESIGN_WHEEL_COOKIE, "designWheel");
 }
 
 function rememberSettings(settings) {
@@ -118,9 +153,13 @@ function rememberSettings(settings) {
     owncalculation: 1,
     timing: knownTiming(settings.timing) || "western",
     angelsNow: settings.angelsNow ? 1 : 0,
+    geneWheel: settings.geneWheel ? 1 : 0,
+    designWheel: settings.designWheel ? 1 : 0,
   };
   writeTimingCookie(next.timing);
   writeNowCookie(next.angelsNow === 1);
+  writeFlagCookie(IANGELS_GENE_WHEEL_COOKIE, next.geneWheel === 1);
+  writeFlagCookie(IANGELS_DESIGN_WHEEL_COOKIE, next.designWheel === 1);
   try {
     localStorage.setItem(IANGELS_SETTINGS_KEY, JSON.stringify(next));
   } catch {
@@ -137,6 +176,13 @@ function renewTimingCookie() {
 function renewNowCookie() {
   const shown = readNowCookie();
   if (shown !== null) writeNowCookie(shown);
+}
+
+function renewWheelCookies() {
+  const gene = readFlagCookie(IANGELS_GENE_WHEEL_COOKIE);
+  if (gene !== null) writeFlagCookie(IANGELS_GENE_WHEEL_COOKIE, gene);
+  const design = readFlagCookie(IANGELS_DESIGN_WHEEL_COOKIE);
+  if (design !== null) writeFlagCookie(IANGELS_DESIGN_WHEEL_COOKIE, design);
 }
 
 var IANGELS_NATAL_COOKIE = "iangels-natal";
@@ -206,4 +252,5 @@ function renewNatalCookie() {
 
 renewTimingCookie();
 renewNowCookie();
+renewWheelCookies();
 renewNatalCookie();

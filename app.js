@@ -668,7 +668,9 @@ function renderGeneChart(chart, person) {
     text: "Each key is a spectrum: the shadow, the gift, and the siddhi. The names are Richard Rudd’s. The page calculates which keys belong to this birth. It is a contemplative map, not a measurement of the body.",
   }));
   const profile = profileFigure(chart);
-  const wheel = mandalaFigure(chart, "The 64 Gene Keys in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier. The larger dots are the Sun and the Earth.");
+  const wheel = effectiveShowGeneWheel()
+    ? mandalaFigure(chart, "The 64 Gene Keys in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier. The larger dots are the Sun and the Earth.")
+    : null;
   const blocks = chart.sequences.map((sequence) => {
     const block = el("section", { class: "angel-set" });
     block.append(el("h3", { text: `${sequence.name} Sequence` }));
@@ -687,7 +689,7 @@ function renderGeneChart(chart, person) {
     block.append(grid);
     return block;
   });
-  genePanel.replaceChildren(header, profile, wheel, ...blocks);
+  genePanel.replaceChildren(header, profile, ...(wheel ? [wheel] : []), ...blocks);
   genePanel.hidden = false;
   genePanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
@@ -738,12 +740,14 @@ function renderHumanDesign(chart, person) {
       ? `Channels ${chart.channels.map((channel) => channel.gates.join("–")).join(", ")}`
       : "No channel is complete.",
   });
-  const wheel = mandalaFigure(chart, "The 64 gates in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier.");
+  const wheel = effectiveShowDesignWheel()
+    ? mandalaFigure(chart, "The 64 gates in order around the Sun. Aries is on the left. Blue is the birth. Pink is 88° earlier.")
+    : null;
   header.append(el("p", {
     class: "hint",
     text: "A white line joins two gates that are not both active. A black line means both gates come from the birth, and a red line means both come from the design moment. A line that changes halfway has one gate from each. Black numbers are the birth and red numbers are the design moment. An R after a gate means that planet is retrograde. The gates come from the tropical zodiac, so eastern timing does not move them. Some programs use the true lunar node, and this page uses the mean node, so a node gate can differ.",
   }));
-  designPanel.replaceChildren(header, facts, board, centers, channels, wheel);
+  designPanel.replaceChildren(header, facts, board, centers, channels, ...(wheel ? [wheel] : []));
   designPanel.hidden = false;
   designPanel.scrollIntoView({ behavior: "smooth", block: "start" });
 }
