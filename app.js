@@ -431,6 +431,22 @@ function bodygraphFigure(chart) {
   const svg = svgEl("svg", { viewBox: "-198 -28 796 700", role: "img" });
   svg.setAttribute("aria-label", `${chart.type}. ${chart.defined.length} centers defined.`);
   svgEl("polygon", { points: "200,-20 -190,656 590,656", class: "body-ground" }, svg);
+  const defs = svgEl("defs", {}, svg);
+  const lift = svgEl("filter", {
+    id: "hd-lift",
+    filterUnits: "userSpaceOnUse",
+    x: "-230",
+    y: "-50",
+    width: "860",
+    height: "760",
+  }, defs);
+  svgEl("feDropShadow", {
+    dx: "3",
+    dy: "5",
+    stdDeviation: "3.2",
+    "flood-color": "#5c4636",
+    "flood-opacity": "0.42",
+  }, lift);
   const defined = new Set(chart.defined);
   const complete = new Map();
   chart.channels.forEach((channel) => {
@@ -455,20 +471,21 @@ function bodygraphFigure(chart) {
     return "";
   }
   function drawSpan(x1, y1, x2, y2, tone) {
+    const group = svgEl("g", { filter: "url(#hd-lift)" }, svg);
     if (!tone) {
-      svgEl("line", { x1, y1, x2, y2, class: "body-channel open-edge" }, svg);
-      svgEl("line", { x1, y1, x2, y2, class: "body-channel open" }, svg);
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel open-edge" }, group);
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel open" }, group);
       return;
     }
     if (tone === "both") {
-      svgEl("line", { x1, y1, x2, y2, class: "body-channel design" }, svg);
-      svgEl("line", { x1, y1, x2, y2, class: "body-channel personality striped" }, svg);
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel design" }, group);
+      svgEl("line", { x1, y1, x2, y2, class: "body-channel personality striped" }, group);
       return;
     }
     svgEl("line", {
       x1, y1, x2, y2,
       class: tone === "design" ? "body-channel design" : "body-channel personality",
-    }, svg);
+    }, group);
   }
   function drawLink(x1, y1, x2, y2, toneA, toneB) {
     if (!toneA || !toneB) {
@@ -490,6 +507,7 @@ function bodygraphFigure(chart) {
       class: defined.has(name)
         ? `body-center ${CENTER_FILL[name]} defined`
         : `body-center ${CENTER_FILL[name]} open`,
+      filter: "url(#hd-lift)",
     }, svg);
     svgEl("title", {}, polygon).textContent = CENTER_LABEL[name] || name;
   });
