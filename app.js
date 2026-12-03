@@ -592,6 +592,22 @@ function profileFigure(chart) {
   const spheres = geneSpheres(chart);
   const svg = svgEl("svg", { viewBox: "0 0 820 860", role: "img" });
   svg.setAttribute("aria-label", "The eleven Gene Keys spheres, arranged as the hologenetic profile.");
+  const defs = svgEl("defs", {}, svg);
+  const lift = svgEl("filter", {
+    id: "gk-lift",
+    filterUnits: "userSpaceOnUse",
+    x: "-40",
+    y: "-40",
+    width: "900",
+    height: "940",
+  }, defs);
+  svgEl("feDropShadow", {
+    dx: "3",
+    dy: "5",
+    stdDeviation: "3.2",
+    "flood-color": "#5c4636",
+    "flood-opacity": "0.42",
+  }, lift);
   const radius = 28;
   GK_LINKS.forEach(([from, to]) => {
     const a = GK_LAYOUT[from];
@@ -605,12 +621,13 @@ function profileFigure(chart) {
       x2: b.x - (dx / len) * radius,
       y2: b.y - (dy / len) * radius,
       class: "gk-link",
+      filter: "url(#gk-lift)",
     }, svg);
   });
   Object.entries(GK_LAYOUT).forEach(([name, place]) => {
     const sphere = spheres[name];
     if (!sphere) return;
-    svgEl("circle", { cx: place.x, cy: place.y, r: radius, fill: place.fill, class: "gk-orb" }, svg);
+    svgEl("circle", { cx: place.x, cy: place.y, r: radius, fill: place.fill, class: "gk-orb", filter: "url(#gk-lift)" }, svg);
     const key = svgEl("text", {
       x: place.x, y: place.y, class: "gk-key", "text-anchor": "middle", "dominant-baseline": "central",
     }, svg);
